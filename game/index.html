@@ -1,0 +1,768 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>The Paper Bride · A Folk-Horror Escape Room</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--ink:#e8dcc3;--dim:#a89878;--red:#b3271e;--red2:#e0442e;--gold:#c9a227;--panel:#17110c;--line:#3d2f1e}
+html{background:#070504}
+body{margin:0;color:var(--ink);font-family:Georgia,"Iowan Old Style","Times New Roman","Songti SC","Noto Serif CJK SC",serif;background:radial-gradient(1200px 600px at 50% -10%,#2a140d 0%,#0b0705 55%,#050303 100%);min-height:100vh;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button{font-family:inherit;cursor:pointer;min-height:40px}
+.wrap{max-width:980px;margin:0 auto;padding:10px 12px 28px}
+/* HUD */
+.hud{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:8px 2px}
+.hud .stat{background:rgba(23,17,12,.85);border:1px solid var(--line);border-radius:8px;padding:6px 12px;font-size:14px}
+.hud .stat b{color:var(--gold);font-size:17px}
+.hud button{background:#241a10;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 14px;font-size:14px}
+.hud button:active{background:#332412}
+#objective{width:100%;color:var(--dim);font-size:14px;letter-spacing:.04em}
+#objective b{color:#d8c9a3}
+/* Map */
+.map{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
+.map button{flex:1 1 21%;background:#1c130b;color:var(--dim);border:1px solid var(--line);border-radius:8px;padding:8px 2px;font-size:13.5px;letter-spacing:.02em}
+.map button.here{background:linear-gradient(180deg,#4a140d,#2c0d08);color:#f3d9a4;border-color:#7a2a1c;box-shadow:0 0 14px rgba(179,39,30,.35)}
+.map button.locked{opacity:.45;letter-spacing:.3em}
+.map button.done{color:#8fae7c}
+/* Scene */
+.scene{position:relative;border:1px solid #4a3420;border-radius:14px;overflow:hidden;min-height:330px;box-shadow:inset 0 0 90px rgba(0,0,0,.85),0 10px 34px rgba(0,0,0,.6)}
+.scene .bigchar{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:Georgia,"Times New Roman","Songti SC","STSong","Noto Serif CJK SC",serif;font-size:min(46vw,300px);color:rgba(232,220,195,.10);text-shadow:0 0 60px rgba(179,39,30,.25);pointer-events:none;user-select:none}
+.moon{position:absolute;top:22px;right:34px;width:52px;height:52px;border-radius:50%;background:radial-gradient(circle at 38% 36%,#f7ecd2,#d9c69a 70%,#b39b6d);box-shadow:0 0 42px 12px rgba(240,220,170,.28);opacity:.9}
+.fog{position:absolute;left:-40%;width:180%;height:90px;border-radius:50%;background:radial-gradient(ellipse,rgba(220,215,200,.14),transparent 70%);filter:blur(6px);pointer-events:none;animation:drift 26s ease-in-out infinite alternate}
+.fog.f1{bottom:38px}.fog.f2{bottom:6px;animation-duration:38s;animation-direction:alternate-reverse}
+@keyframes drift{from{transform:translateX(-4%)}to{transform:translateX(5%)}}
+.lantern{position:absolute;top:0;width:44px;text-align:center;pointer-events:none;animation:sway 5s ease-in-out infinite alternate;transform-origin:top center}
+.lantern.l{left:26px}.lantern.r{right:110px;animation-duration:6.4s}
+.lantern .cord{width:2px;height:34px;background:#5a4630;margin:0 auto}
+.lantern .body{width:44px;height:52px;margin:0 auto;border-radius:46% 46% 46% 46%/54% 54% 46% 46%;background:radial-gradient(circle at 50% 45%,#ff9a5c,#c22e1c 62%,#7c150c);box-shadow:0 0 34px 8px rgba(224,68,46,.45);display:flex;align-items:center;justify-content:center;font-family:Georgia,"Times New Roman","Songti SC","STSong","Noto Serif CJK SC",serif;font-size:22px;color:#ffe9b8;animation:flick 3.7s infinite}
+.lantern .tassel{width:3px;height:20px;background:var(--gold);margin:1px auto 0}
+@keyframes sway{from{transform:rotate(-2.4deg)}to{transform:rotate(2.4deg)}}
+@keyframes flick{0%,100%{filter:brightness(1)}8%{filter:brightness(.72)}12%{filter:brightness(1.12)}46%{filter:brightness(.86)}52%{filter:brightness(1.05)}78%{filter:brightness(.8)}84%{filter:brightness(1.1)}}
+.scene .glyphs{position:absolute;top:14px;left:0;right:0;text-align:center;letter-spacing:.35em;color:rgba(232,220,195,.35);font-size:14px;pointer-events:none;padding-left:.35em}
+.scene .areaname{position:absolute;top:44px;left:0;right:0;text-align:center;font-family:Georgia,"Times New Roman","Songti SC","STSong","Noto Serif CJK SC",serif;font-size:30px;letter-spacing:.08em;color:#efdfba;text-shadow:0 2px 14px #000;pointer-events:none}
+.scene .desc{position:absolute;left:14px;right:14px;bottom:86px;text-align:center;color:#cfc0a0;font-size:14.5px;line-height:1.75;text-shadow:0 1px 8px #000;pointer-events:none}
+.objects{position:absolute;left:10px;right:10px;bottom:12px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.objects button{background:rgba(16,10,6,.88);color:var(--ink);border:1px solid #6b4d2a;border-radius:9px;padding:9px 14px;font-size:15px;letter-spacing:.06em;box-shadow:0 3px 12px rgba(0,0,0,.55)}
+.objects button:hover{border-color:var(--gold);color:#ffe9b8}
+.objects button.key{border-color:#8a3324;background:rgba(46,13,8,.92)}
+.shake{animation:shake .45s}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}45%{transform:translateX(6px)}70%{transform:translateX(-4px)}90%{transform:translateX(3px)}}
+@media (prefers-reduced-motion:reduce){.fog,.lantern,.lantern .body{animation:none}}
+/* Log */
+.log{margin-top:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;min-height:96px;line-height:1.9;font-size:15.5px}
+.log .who{color:var(--red2);font-weight:600}
+.log p{margin:0 0 6px}
+.log p:last-child{margin:0}
+.log .gain{color:var(--gold)}
+.log .bad{color:#e06a55}
+/* Inventory */
+.inv{margin-top:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.inv .label{color:var(--dim);font-size:14px;letter-spacing:.2em}
+.inv button{background:#221809;color:var(--ink);border:1px solid #6b4d2a;border-radius:999px;padding:8px 16px;font-size:15px}
+.inv button.sel{background:linear-gradient(180deg,#6d1a10,#451008);border-color:var(--red2);color:#ffe9b8;box-shadow:0 0 14px rgba(224,68,46,.4)}
+.inv .empty{color:#6f6049;font-size:14px}
+.inv .selhint{width:100%;color:var(--dim);font-size:13px}
+/* Puzzle */
+.puzzle{margin-top:12px;background:linear-gradient(180deg,#1e130a,#140d07);border:1px solid #7a2a1c;border-radius:14px;padding:18px 16px;box-shadow:0 0 26px rgba(179,39,30,.18)}
+.puzzle h2{margin:0 0 6px;font-size:20px;letter-spacing:.14em;color:#f3d9a4}
+.puzzle .prompt{color:#cfc0a0;line-height:1.85;font-size:15px;margin:0 0 14px}
+.puzzle .warn{color:#e06a55;font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:9px}
+.chips button{background:#2a1c0e;color:var(--ink);border:1px solid #7c5a30;border-radius:10px;padding:10px 15px;font-size:16.5px;letter-spacing:.08em}
+.chips button small{display:block;font-size:12px;color:var(--dim);letter-spacing:.1em;margin-top:2px}
+.chips button.picked{opacity:.28;pointer-events:none}
+.seq{display:flex;flex-wrap:wrap;gap:7px;align-items:center;min-height:46px;margin:0 0 14px;padding:8px 10px;background:rgba(0,0,0,.35);border:1px dashed #5a4630;border-radius:10px}
+.seq .slot{background:#4a140d;border:1px solid #8a3324;color:#ffe9b8;border-radius:8px;padding:7px 12px;font-size:15.5px}
+.seq .arrow{color:#7a6547}
+.seq .none{color:#6f6049;font-size:14px}
+.rows{display:grid;gap:8px;margin-bottom:14px}
+.rows button.row{display:flex;justify-content:space-between;gap:10px;text-align:left;background:rgba(0,0,0,.32);color:var(--ink);border:1px solid #5a4630;border-radius:10px;padding:11px 14px;font-size:15.5px}
+.rows button.row.active{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
+.rows button.row .val{color:#ffe9b8}
+.rows button.row .val.none{color:#6f6049}
+.q{margin-bottom:16px}
+.q p{margin:0 0 9px;font-size:16px;line-height:1.8}
+.q .opts{display:flex;flex-wrap:wrap;gap:8px}
+.q .opts button{background:#2a1c0e;color:var(--ink);border:1px solid #7c5a30;border-radius:9px;padding:9px 14px;font-size:15px}
+.q .opts button.sel{background:#4a140d;border-color:var(--red2);color:#ffe9b8}
+.pactions{display:flex;flex-wrap:wrap;gap:9px;margin-top:16px}
+.pactions .submit{background:linear-gradient(180deg,#8f1f14,#5c120b);color:#ffe9b8;border:1px solid #c0442e;border-radius:10px;padding:11px 26px;font-size:16px;letter-spacing:.06em}
+.pactions .submit:disabled{opacity:.4;cursor:not-allowed}
+.pactions .ghost{background:transparent;color:var(--dim);border:1px solid var(--line);border-radius:10px;padding:11px 18px;font-size:15px}
+/* Overlays */
+.overlay{position:fixed;inset:0;background:rgba(4,2,2,.92);display:flex;align-items:center;justify-content:center;padding:18px;z-index:50;overflow-y:auto}
+.card{max-width:620px;width:100%;background:linear-gradient(180deg,#20130b,#120b06);border:1px solid #7a2a1c;border-radius:16px;padding:30px 26px;text-align:center;box-shadow:0 0 60px rgba(179,39,30,.25)}
+.card .seal{display:inline-block;background:var(--red);color:#ffe9b8;font-family:Georgia,"Times New Roman","Songti SC","STSong","Noto Serif CJK SC",serif;font-size:20px;padding:5px 12px;border-radius:5px;letter-spacing:.3em;padding-left:calc(12px + .3em);transform:rotate(-2deg)}
+.card h1{font-family:Georgia,"Times New Roman","Songti SC","STSong","Noto Serif CJK SC",serif;font-size:52px;margin:14px 0 4px;letter-spacing:.16em;color:#f3e2ba;font-weight:400}
+.card .sub{color:var(--dim);letter-spacing:.18em;padding-left:.18em;font-size:13px;margin-bottom:18px}
+.card .story{text-align:left;line-height:2.05;font-size:15.5px;color:#ddd0b2}
+.card .rules{text-align:left;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:10px;padding:12px 16px;line-height:1.95;font-size:14px;color:#c9b992;margin:16px 0}
+.card .rules b{color:#e8a08a}
+.card .start{background:linear-gradient(180deg,#9c2214,#5c120b);color:#ffe9b8;border:1px solid #c0442e;border-radius:11px;padding:14px 36px;font-size:18px;letter-spacing:.06em}
+.card .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0}
+.card .stats div{background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:10px;padding:12px}
+.card .stats b{display:block;font-size:26px;color:var(--gold)}
+.card .stats span{color:var(--dim);font-size:13px;letter-spacing:.2em}
+.card .grade{font-family:Georgia,"Times New Roman","Songti SC","STSong","Noto Serif CJK SC",serif;font-size:64px;color:var(--red2);line-height:1.1}
+.hidden{display:none!important}
+@media (max-width:560px){
+  .scene{min-height:360px}
+  .scene .desc{bottom:132px;font-size:14px}
+  .card h1{font-size:42px}
+  .lantern.r{right:88px}
+  .scene .areaname{font-size:23px;top:52px}
+  .lantern{width:38px}.lantern .body{width:38px;height:45px;font-size:19px}
+  .map button{flex-basis:23%;font-size:13.5px}
+}
+</style>
+</head>
+<body>
+<div class="wrap" id="game" aria-hidden="true">
+  <div class="hud">
+    <span class="stat">Score <b id="score">1000</b></span>
+    <span class="stat">Watch <b id="clock">Hai Hour 亥时 · 00:00</b></span>
+    <span class="stat">Hints <b id="hints">3</b> left</span>
+    <button id="hintBtn" type="button">Ask the Oracle (Hint −150)</button>
+    <button id="musicBtn" type="button">Music: On</button>
+    <div id="objective"></div>
+  </div>
+  <nav class="map" id="map" aria-label="Map of the old house"></nav>
+  <section class="scene" id="scene">
+    <div class="moon"></div>
+    <div class="glyphs" id="glyphs"></div>
+    <div class="bigchar" id="bigchar">祠</div>
+    <div class="lantern l"><div class="cord"></div><div class="body">奠</div><div class="tassel"></div></div>
+    <div class="lantern r"><div class="cord"></div><div class="body">喜</div><div class="tassel"></div></div>
+    <div class="areaname" id="areaname"></div>
+    <p class="desc" id="areadesc"></p>
+    <div class="fog f1"></div><div class="fog f2"></div>
+    <div class="objects" id="objects"></div>
+  </section>
+  <div class="log" id="log" aria-live="polite"></div>
+  <div id="puzzleHost"></div>
+  <div class="inv" id="inv"></div>
+</div>
+
+<div class="overlay" id="intro">
+  <div class="card">
+    <span class="seal">湘西沈宅</span>
+    <h1>纸人夜嫁</h1>
+    <div class="sub">THE PAPER BRIDE · A FOLK-HORROR ESCAPE ROOM</div>
+    <div class="story">
+      <p>On the fifteenth night of the seventh lunar month, the gate of ghosts stands open. You have come back to the old Shen house in western Hunan to find your grandfather, keeper of the ancestral shrine. You push open the shrine door — and it swings shut behind you on its own. A red cord is wound around the latch, and tied to its end is a paper face with no eyes painted in.</p>
+      <p>On the offering table lies a note from your grandfather: <b>“Before the Zi hour — the double-hour around midnight — walk all eight places by the old rules, and the back door beyond the memorial arch will open by itself. Break one rule, and a paper figure will stay behind and marry in your place.”</b></p>
+      <p>This house does not test your strength. It tests whether you know the old rules: the solar terms that divide the year, the Five Elements, the Six Rites of marriage and the Five Grades of mourning, the earthly branches and their zodiac animals, what each god is in charge of, the Later Heaven arrangement of the eight trigrams, the sexagenary cycle of years and hours, and the Four Symbols that guard the four directions… Only fragments of clues remain. The rest is up to the folklore in your head — every rite is glossed in English as you meet it, so reason from the meanings.</p>
+    </div>
+    <div class="rules">
+      Start with <b>1,000 points</b> · Each puzzle is judged as a whole set: one wrong submission <b>−40</b> (you are not told which part was wrong)<br>
+      Only <b>3 hints</b>, each <b>−150</b>, and each gives a direction, never the answer<br>
+      Every minute that passes <b>−5</b> · To use an item, select it in your satchel first, then click the object
+    </div>
+    <button class="start" id="startBtn" type="button">Push Open the Shrine Door</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="ending">
+  <div class="card">
+    <span class="seal">天亮了</span>
+    <h1>归</h1>
+    <div class="story" style="text-align:center">
+      <p>The moment the Bagua mirror catches the threshold, every paper figure in the house bows its head at once. The back door beyond the memorial arch creaks open, and the east pales with first light. Your grandfather is squatting outside, smoking his dry pipe. “You still remember the rules. A true child of the Shen family.”</p>
+    </div>
+    <div class="grade" id="grade"></div>
+    <div class="stats">
+      <div><b id="endScore"></b><span>Final Score</span></div>
+      <div><b id="endTime"></b><span>Time Taken</span></div>
+      <div><b id="endWrong"></b><span>Wrong Submissions</span></div>
+      <div><b id="endHint"></b><span>Hints Used</span></div>
+    </div>
+    <p id="gradeText" style="color:#c9b992;line-height:1.9"></p>
+    <button class="start" id="againBtn" type="button">Walk It Again</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ============ Data ============ */
+var AREAS=[
+ {id:"hall",name:"Ancestral Hall",ch:"祠",glyphs:"☰ ☱ ☲ ☳",bg:"linear-gradient(180deg,#1c0f08 0%,#2c1409 55%,#120806 100%)",
+  desc:"Incense smoke and mildew. Ancestral tablets rise in tiers; the highest bears no name, only the single character Shen 沈."},
+ {id:"paper",name:"Paper-Effigy Shop",ch:"纸",glyphs:"✂ BAMBOO · PASTE",bg:"linear-gradient(180deg,#101408 0%,#1e2410 55%,#0a0c05 100%)",
+  desc:"Paper people, paper horses, a paper sedan chair — every face painted except the eyes, left blank. Grandfather always said: never dot in the eyes of a paper effigy. Give it eyes, and it will keep someone here."},
+ {id:"wedding",name:"Bridal Chamber",ch:"囍",glyphs:"MANDARIN DUCKS",bg:"linear-gradient(180deg,#2a0a0e 0%,#3d0f14 55%,#160507 100%)",
+  desc:"A red so deep it has gone dark. A phoenix crown and embroidered bridal robe lie on the bed; by the pillow, a pair of embroidered shoes, toes pointing outward — as if someone has just got up, or is waiting for someone to lie down."},
+ {id:"mourning",name:"Mourning Hall",ch:"奠",glyphs:"MOURNING BANNERS",bg:"linear-gradient(180deg,#0d0f14 0%,#171a22 55%,#07080c 100%)",
+  desc:"White mourning banners brush the floor. The everlasting lamp is down to a bean-sized flame. On the coffin lid lies a paper bride, her wrists bare."},
+ {id:"well",name:"Well Courtyard",ch:"井",glyphs:"MOSS · WINDLASS · ROPE",bg:"linear-gradient(180deg,#081114 0%,#10222a 55%,#05090b 100%)",
+  desc:"A bluestone slab covers the old well, carved with a ring of earthly branches — the twelve signs that name years and hours. The well rope hangs into darkness. Below, water drips, drip, drip, like someone counting."},
+ {id:"temple",name:"Earth God Temple",ch:"神",glyphs:"☰ ☷ ☵ ☲",bg:"linear-gradient(180deg,#140f1c 0%,#211736 55%,#0a0712 100%)",
+  desc:"A small temple, yet a whole row of god statues crowds the altar, every face blurred. Incense ash lies three inches deep on the offering table, and a compass stands planted in the middle of it."},
+ {id:"genealogy",name:"Genealogy Loft",ch:"谱",glyphs:"GENERATION BY GENERATION",bg:"linear-gradient(180deg,#171006 0%,#2a1d0c 55%,#0d0803 100%)",
+  desc:"Row upon row of genealogy cases, each sealed with a paper strip. On the innermost case the seal is drawn in cinnabar talisman script, looking as if the ink were still wet."},
+ {id:"gate",name:"Memorial Arch Back Door",ch:"归",glyphs:"AZURE DRAGON · WHITE TIGER",bg:"linear-gradient(180deg,#0a1410 0%,#142a20 55%,#050b08 100%)",
+  desc:"The stone memorial arch stands in the fog, the back door shut fast. A shadow lies across the threshold — not your shadow. It has one hand more than you do."}
+];
+var OBJECTS={
+ hall:[
+  {k:"couplet",label:"Couplet by the Door"},
+  {k:"cabinet",label:"Solar-Term Cabinet",key:1},
+  {k:"tablet",label:"Nameless Tablet"},
+  {k:"incense",label:"Incense Burner"}
+ ],
+ paper:[
+  {k:"lamp",label:"Oil Lamp",key:1},
+  {k:"figures",label:"Five Coloured Paper Figures",key:1},
+  {k:"bamboo",label:"Bamboo-Splint Rack"},
+  {k:"pigment",label:"Pigment Bowls"}
+ ],
+ wedding:[
+  {k:"xi",label:"The Broken Double-Happiness Character",key:1},
+  {k:"letter",label:"Marriage Contract"},
+  {k:"dowry",label:"Dowry Chest"},
+  {k:"shoes",label:"Embroidered Shoes"}
+ ],
+ mourning:[
+  {k:"bride",label:"Paper Bride",key:1},
+  {k:"coffin",label:"Coffin"},
+  {k:"clothes",label:"Mourning-Clothes Rack"},
+  {k:"banner",label:"Soul-Guiding Banner"}
+ ],
+ well:[
+  {k:"cover",label:"Well-Cover Stone Slab",key:1},
+  {k:"mouth",label:"Well Mouth",key:1},
+  {k:"bucket",label:"Water Bucket"},
+  {k:"moss",label:"Moss on the Well Wall"}
+ ],
+ temple:[
+  {k:"statues",label:"Row of God Statues",key:1},
+  {k:"compass",label:"Compass",key:1},
+  {k:"burner",label:"Incense Ash"},
+  {k:"stele",label:"Stele before the Temple"}
+ ],
+ genealogy:[
+  {k:"seal",label:"Cinnabar Seal",key:1},
+  {k:"book",label:"Genealogy Cases"},
+  {k:"portraits",label:"Ancestral Portraits"},
+  {k:"abacus",label:"Abacus"}
+ ],
+ gate:[
+  {k:"lock",label:"Bronze Lock on the Back Door",key:1},
+  {k:"threshold",label:"Threshold",key:1},
+  {k:"lions",label:"Stone Lions"},
+  {k:"gatecouplet",label:"Arch Couplet"}
+ ]
+};
+var PUZZLES={
+ jieqi:{type:"order",title:"Solar-Term Cabinet · Eight Drawers",area:"hall",
+  prompt:"Eight drawers, each with a label. The labels name <b>solar terms</b> — the twenty-four points that divide the farming year as the sun moves through the seasons. Grandfather's rule: <b>open them in the order the terms arrive in the year</b>, from the first stirring of spring into early summer. Read the English glosses: a season <i>starts</i> before its rains and equinox, grain <i>rains</i> before it <i>buds</i>. Get the order wrong and the whole cabinet locks and starts over — and the cabinet keeps accounts.",
+  items:[["xiaoman","小满 Xiaoman · Grain Buds"],["jingzhe","惊蛰 Jingzhe · Awakening of Insects"],["lichun","立春 Lichun · Start of Spring"],["qingming","清明 Qingming · Pure Brightness"],["lixia","立夏 Lixia · Start of Summer"],["yushui","雨水 Yushui · Rain Water"],["guyu","谷雨 Guyu · Grain Rain"],["chunfen","春分 Chunfen · Spring Equinox"]],
+  answer:["lichun","yushui","jingzhe","chunfen","qingming","guyu","lixia","xiaoman"]},
+ wuxing:{type:"order",title:"Five Coloured Paper Figures · The Generating Cycle",area:"paper",
+  prompt:"In the lamplight five paper figures stand on the table: green, red, yellow, white and black. Small characters on their bases read: <b>arrange them in the generating cycle of the Five Elements</b> (wuxing 五行). The colours tell you who is who — green is Wood, red is Fire, yellow is Earth, white is Metal, black is Water. The cycle runs by nature: Wood feeds Fire, Fire leaves ash that becomes Earth, Earth bears Metal in its veins, Metal gathers Water, and Water nourishes Wood. The traditional listing begins with Wood.",
+  items:[["bai","白 White Figure · Metal"],["qing","青 Green Figure · Wood"],["hei","黑 Black Figure · Water"],["huang","黄 Yellow Figure · Earth"],["hong","红 Red Figure · Fire"]],
+  answer:["qing","hong","huang","bai","hei"]},
+ liuli:{type:"order",title:"Marriage Contract · The Six Rites",area:"wedding",
+  prompt:"The double-happiness character is whole again, and the marriage contract flips open by itself, six rite names scattered across the page. A proper traditional wedding follows <b>the Six Rites (liuli 六礼) in their set order</b> — one step out of place and the marriage does not count. Think like a matchmaker: first a proposal, then names and birth dates are exchanged so fortunes can be cast, the omens are announced, betrothal gifts seal the match, an auspicious date is chosen, and only at the very end does the groom fetch the bride in person.",
+  items:[["naqi","纳征 Nazheng · Sending the Betrothal Gifts"],["qinying","亲迎 Qinying · Fetching the Bride in Person"],["wenming","问名 Wenming · Asking the Bride's Name and Birth Date"],["qingqi","请期 Qingqi · Choosing the Wedding Date"],["nacai","纳采 Nacai · Presenting the Proposal Gifts"],["naji","纳吉 Naji · Announcing the Auspicious Omens"]],
+  answer:["nacai","wenming","naji","naqi","qingqi","qinying"]},
+ wufu:{type:"order",title:"Mourning-Clothes Rack · The Five Grades of Mourning",area:"mourning",
+  prompt:"The red cord is tied around the paper bride's wrist, and she is quiet. On the rack, five mourning outfits stir without wind. <b>Arrange the Five Grades of Mourning (wufu 五服) from closest kin to most distant.</b> The closer the kin, the coarser and heavier the hemp cloth and the longer it is worn — read each gloss: years before months, unhemmed sackcloth before fine hemp.",
+  items:[["dagong","大功 Dagong · Greater Mourning, 9 months"],["sima","缌麻 Sima · Fine Hemp, 3 months, distant kin"],["zhancui","斩衰 Zhancui · Unhemmed Sackcloth, 3 years, closest kin"],["xiaogong","小功 Xiaogong · Lesser Mourning, 5 months"],["qicui","齐衰 Qicui · Hemmed Sackcloth, 1 year"]],
+  answer:["zhancui","qicui","dagong","xiaogong","sima"]},
+ dizhi:{type:"match",title:"Well-Cover Slab · Branches and Zodiac Animals",area:"well",
+  prompt:"Four slots in the slab are carved with <b>earthly branches</b> (dizhi 地支), the twelve signs that cycle through years and hours; beside them lie stone tiles of the twelve zodiac animals. <b>Match each branch to its animal.</b> The two cycles are locked together in fixed order: the branches run <b>Zi, Chou, Yin, Mao, Chen, Si, Wu, Wei, Shen, You, Xu, Hai</b>, and the animals run in their famous race order — <b>Rat, Ox, Tiger, Rabbit, Dragon, Snake, Horse, Goat, Monkey, Rooster, Dog, Pig</b> — starting together at Zi the Rat. Count along both lists to find each partner. Only a fully correct set will move the slab.",
+  pairs:[["子 Zi · 1st branch","Rat 鼠"],["卯 Mao · 4th branch","Rabbit 兔"],["午 Wu · 7th branch","Horse 马"],["酉 You · 10th branch","Rooster 鸡"]],
+  options:["Ox 牛","Rat 鼠","Tiger 虎","Rabbit 兔","Dragon 龙","Snake 蛇","Horse 马","Goat 羊","Monkey 猴","Rooster 鸡","Dog 狗","Pig 猪"]},
+ shenqi:{type:"match",title:"Ranking the Gods · Who Is in Charge of What",area:"temple",
+  prompt:"Four statues with blurred faces; on the altar, six duty tablets, two of them decoys. <b>Match each god to the office he holds</b> and set them straight, or the gods will not let you pass — and giving a god the wrong job is a fine way to offend him. Their names give them away: an earth god guards earth, a city god guards the city, a kitchen god watches the stove, and door gods stand at the door.",
+  pairs:[["土地公 Tudigong, the Earth God","Guards the land of one locality"],["城隍 Chenghuang, the City God","Guards the city walls and its underworld court"],["灶王爷 Zao Wangye, the Kitchen God","Watches the hearth fire and the household's deeds"],["门神 Menshen, the Door Gods","Guard the doorway of the house"]],
+  options:["Governs marriage and matchmaking","Guard the doorway of the house","Watches the hearth fire and the household's deeds","Controls wind and rain","Guards the land of one locality","Guards the city walls and its underworld court"]},
+ bagua:{type:"match",title:"Compass · Later Heaven Trigram Directions",area:"temple",
+  prompt:"The compass needle spins wildly, then stops. Four trigrams rise from the dial. <b>In the Later Heaven arrangement of the eight trigrams (bagua 八卦) — the arrangement used by every feng shui compass — which direction does each one hold?</b> Set them right and the mirror will show itself. Clues from nature: Kan is Water, and water sinks to the cold, dark north; Li is Fire, and fire flares up in the bright south — the two face each other across the dial. Qian is Heaven: old cosmology says the sky tilts toward the northwest. Kun is Earth, lying low in the southwest, opposite the northeast mountain.",
+  pairs:[["乾 Qian · Heaven ☰","Northwest"],["坤 Kun · Earth ☷","Southwest"],["坎 Kan · Water ☵","Due North"],["离 Li · Fire ☲","Due South"]],
+  options:["Due East","Southwest","Due North","Southeast","Due South","Northwest","Due West","Northeast"]},
+ ganzhi:{type:"quiz",title:"Last Page of the Genealogy · Three Questions on the Sexagenary Cycle",area:"genealogy",
+  prompt:"The seal is off, and the genealogy falls open at its last page. Three lines of small writing surface. <b>Answer all three correctly</b> and the hidden compartment will open; miss one and the ink starts over. Remember: years and hours are named by the <b>sexagenary cycle</b> (ganzhi 干支) of sixty stem-and-branch pairs, the day is split into twelve double-hours named after the branches, and the solar terms mark the turning of the sun through the year.",
+  questions:[
+   {q:"The first page reads: “Genealogy founded in the Jiazi year” — Jiazi being the very first of the sixty stem-and-branch pairs. The genealogy is recompiled exactly sixty years later. What year is that?",opts:["Jiazi year 甲子","Yichou year 乙丑","Guihai year 癸亥","Bingyin year 丙寅"],a:"Jiazi year 甲子"},
+   {q:"Grandfather's note said to be out “before the Zi hour”. Zi is the first of the twelve double-hours, centred on midnight. What clock times does the Zi hour cover?",opts:["9 p.m. to 11 p.m.","11 p.m. to 1 a.m.","1 a.m. to 3 a.m.","7 p.m. to 9 p.m."],a:"11 p.m. to 1 a.m."},
+   {q:"“The winter solstice is as great as the New Year,” the saying goes. On the shortest day of the year, which solar term falls?",opts:["Xiaoxue · Minor Snow","Dahan · Major Cold","Dongzhi · Winter Solstice","Lidong · Start of Winter"],a:"Dongzhi · Winter Solstice"}
+  ]},
+ sixiang:{type:"match",title:"Four Pillars of the Arch · The Four Symbols",area:"gate",
+  prompt:"The bronze lock is open, yet the door will not move — the Four Symbols (sixiang 四象), the guardian beasts of the four directions, have surfaced on the arch pillars. <b>Each guards one direction;</b> set them right and the shadow on the threshold will retreat. Stand as an emperor faces, toward the south: the Azure Dragon of spring is on your left hand, the White Tiger of autumn on your right, the Vermilion Bird of summer before you in the south, and the Black Tortoise of winter behind you in the north.",
+  pairs:[["青龙 Azure Dragon","East"],["白虎 White Tiger","West"],["朱雀 Vermilion Bird","South"],["玄武 Black Tortoise","North"]],
+  options:["West","North","East","South"]}
+};
+var LORE={
+ couplet:"Half the couplet has been eaten by worms; what remains is the old solar-term rhyme every child learns: <b>“Chun Yu Jing Chun Qing Gu Tian — Xia Man…”</b> Each character stands for one term, in order: <b>Chun</b> = Lichun, Start of Spring; <b>Yu</b> = Yushui, Rain Water; <b>Jing</b> = Jingzhe, Awakening of Insects; <b>Chun</b> again = Chunfen, Spring Equinox; <b>Qing</b> = Qingming, Pure Brightness; <b>Gu</b> = Guyu, Grain Rain. Then the next line begins <b>Xia</b> = Lixia, Start of Summer, and <b>Man</b> = Xiaoman, Grain Buds. Grandfather used to stop there and say summer was still far away.",
+ tablet:"On the back of the nameless tablet, small characters: “Founder of the Shen line. Born in a Jiazi year, died in a Jiazi year, aged exactly sixty.” One full turn of the sixty-year cycle — one whole lifetime.",
+ incense:"Three sticks of incense in the burner, and the middle one has burned shortest. The old saying warns: people dread “three longs and two shorts”, incense dreads “two shorts and one long”. You decide not to think about it and get on with the night.",
+ bamboo:"A half-finished paper horse hangs on the bamboo-splint rack. Paper-effigy craft is “three parts painting, seven parts binding”. The horse eyes, too, are left blank.",
+ pigment:"Five pigment bowls: green, red, yellow, white, black. A character is carved in the bottom of each, mostly hidden by pigment — but under the yellow you can just make out the character for <b>Earth</b>.",
+ letter:"The marriage contract lists only the six rite names, their order deliberately scrambled: Sending the Betrothal Gifts, Fetching the Bride, Asking the Name, Choosing the Date, Presenting the Proposal Gifts, Announcing the Omens. A matchmaker would faint dead away.",
+ dowry:"In the dowry chest: a “descendants bucket”, red dates, peanuts, longans and lotus seeds — the old punning wish for sons to be born soon. Underneath lies an almanac; every day marked “fit for marriage” is crossed out in red except tonight.",
+ shoes:"Mandarin ducks and twin lotus blooms are embroidered on the shoes. In western Hunan the bride must not let her feet touch the ground on her way to the sedan chair — her brother carries her, or the good fortune of her maiden home will not travel with her.",
+ coffin:"It is a longevity coffin, one grandfather had made for himself in advance, lacquered to a shine. Inside the lid, a note in his hand: “I am not dead yet. Do not go poking around.”",
+ clothes:"Beside the rack hang sample strips of mourning hemp, coarse to fine. The coarsest scratches like thorns; its tag reads “closest kin”. The finest is a single thread; its tag reads “distant kin”. Between near and far there are several grades of grief.",
+ banner:"The soul-guiding banner bears the name and dates of the dead; at a funeral the eldest son carries it to lead the soul home. A string of paper money hangs from the pole, rattling in the wind like rain.",
+ bucket:"A few copper coins rest at the bottom of the bucket — the old rite of “buying water”: after a death, water is bought from the well to wash the body, and coins tossed in greet the well god.",
+ moss:"Among the moss on the well wall, a carved line: “Zi, Wu, Mao, You — the four cardinal stations.” Below that it is illegible, and something at the bottom of the well just moved.",
+ burner:"Buried in the incense ash: half a red thread and a copper coin. People pray at an Earth God temple for marriage, for safety, for children — tonight you pray only to get out.",
+ stele:"The stele records the temple founding: “Erected at the winter solstice of a Jiazi year.” On its back, one small line: “The sun rises in the east; when your shadow is longest, walk west.”",
+ book:"The genealogy is ordered by generation, each name carrying its generation character. You turn to your own generation: after your name, a blank — as if waiting for you to fill it in, or for someone else to fill it in for you.",
+ portraits:"A row of ancestral portraits, every pair of eyes looking the same way: toward the back door beyond the arch. Portrait painters pride themselves on “capturing the spirit in the eyes”. These eyes have rather too much spirit.",
+ abacus:"The abacus is set to a single number: sixty. Sixty stem-and-branch pairs, five grades of mourning, six rites… everything in this house is counting.",
+ lions:"Stone lions, male on the left, female on the right; he pins a brocade ball, she cradles a cub. Under her paw, a scrap of paper: “Azure Dragon on the left, White Tiger on the right — face the right way, then look.”",
+ gatecouplet:"Only half the arch couplet survives: “Vermilion Bird before, and behind…” The rest has rotted in the fog. If the Vermilion Bird is in front of you, you should already know which direction it guards."
+};
+var OBJECTIVES=[
+ ["hall","Look around the Ancestral Hall first — the Solar-Term Cabinet is the first rule."],
+ ["paper","The Paper-Effigy Shop is open. Go in, and first find a way to make light."],
+ ["wedding","The Bridal Chamber is open. That broken double-happiness character is waiting for a brush."],
+ ["mourning","The Mourning Hall is open. The paper bride wrists are bare."],
+ ["well","The Well Courtyard is open. Earthly branches are carved on the well-cover slab."],
+ ["temple","The Earth God Temple is open. Rank the gods, then set the compass directions."],
+ ["genealogy","The Genealogy Loft is open. The cinnabar seal must be lifted with something of peachwood."],
+ ["gate","The back door is right before you. Lock, directions, threshold — the last three steps."],
+ ["done","Day has broken."]
+];
+var HINTS=[
+ "The rhyme on the couplet is not decoration — one character per solar term, and the order hides inside the line. Start of Spring, Rain Water, Awakening of Insects…",
+ "Wood feeds Fire, ash returns to Earth, Earth bears Metal, Metal gathers Water, Water nourishes Wood. And the colours: green is Wood, red Fire, yellow Earth, white Metal, black Water.",
+ "The Six Rites run from proposal to fetching the bride: Presenting the Proposal Gifts first, then Asking the Name… Fetching the Bride is last. In between come the omens, the betrothal gifts and choosing the date.",
+ "The closer the kin, the coarser and heavier the mourning: Unhemmed Sackcloth is the heaviest, Fine Hemp the lightest, and the rest step down in between — years before months.",
+ "Branch and animal are fixed partners: Zi the Rat, Chou the Ox, Yin the Tiger, Mao the Rabbit… count along both lists together and every partner falls into place.",
+ "The Earth God guards land, the City God guards the city, the Kitchen God watches the stove, the Door Gods guard the door — every office hides inside the name.",
+ "In the Later Heaven trigrams, Kan Water and Li Fire fix north and south; Qian Heaven and Kun Earth sit in the northwest and southwest. Remember: the sky tilts northwest, the earth sinks southeast.",
+ "The stem-and-branch cycle turns every sixty years; the Zi hour runs from 11 p.m. to 1 a.m.; and the shortest day of the year is the winter solstice, Dongzhi.",
+ "Azure Dragon left, White Tiger right, Vermilion Bird in front, Black Tortoise behind — face south, and your left hand is east, your right hand west."
+];
+/* ============ State ============ */
+var S=null;
+function freshState(){
+ return {started:false,finished:false,area:"hall",unlocked:{hall:true},doneArea:{},
+  inv:[],selected:null,flags:{},solved:{},score:1000,hints:3,hintsUsed:0,wrongs:0,
+  startAt:0,minutesCharged:0,openPuzzle:null};
+}
+S=freshState();
+var $=function(id){return document.getElementById(id)};
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;")}
+/* ============ Music and sound ============ */
+var AC=null,master=null,musicOn=true,musicTimer=null,noteIdx=0;
+var PENTA=[110,130.81,146.83,164.81,196,220,261.63,293.66]; /* A C D E G pentatonic drone */
+function initAudio(){
+ if(AC) { if(AC.state==="suspended") AC.resume(); return; }
+ try{
+  AC=new (window.AudioContext||window.webkitAudioContext)();
+  master=AC.createGain(); master.gain.value=0.5; master.connect(AC.destination);
+  /* low drone: two slightly detuned oscillators */
+  [55,55.7].forEach(function(f){
+   var o=AC.createOscillator(),g=AC.createGain();
+   o.type="sine";o.frequency.value=f;g.gain.value=0.045;
+   o.connect(g);g.connect(master);o.start();
+  });
+  scheduleMusic();
+ }catch(e){}
+}
+function pluck(freq,vol,dur,type){
+ if(!AC||!musicOn)return;
+ var o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;
+ o.type=type||"triangle";o.frequency.value=freq;
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+0.04);
+ g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+ o.connect(g);g.connect(master);o.start(t);o.stop(t+dur+0.1);
+}
+function scheduleMusic(){
+ if(musicTimer)clearInterval(musicTimer);
+ musicTimer=setInterval(function(){
+  if(!musicOn||!S.started||S.finished)return;
+  var seq=[0,2,4,3,5,4,2,1,0,-1,3,2];
+  var n=seq[noteIdx%seq.length];noteIdx++;
+  if(n>=0)pluck(PENTA[n],0.10,2.6);
+  if(noteIdx%16===0)pluck(880,0.025,3.5,"sine"); /* distant stone chime */
+  if(noteIdx%23===0)pluck(73.42,0.14,2.0,"sine"); /* night-watch drum */
+ },1350);
+}
+function sfx(kind){
+ if(!AC)return;
+ if(kind==="click")pluck(660,0.05,0.18,"sine");
+ else if(kind==="wrong"){pluck(98,0.20,1.1,"sawtooth");pluck(92.5,0.16,1.2,"sine");}
+ else if(kind==="good"){pluck(523.25,0.10,1.4);setTimeout(function(){pluck(783.99,0.09,1.8)},160);}
+ else if(kind==="unlock"){pluck(392,0.10,1.0);setTimeout(function(){pluck(587.33,0.10,1.6)},200);}
+ else if(kind==="win"){[261.63,329.63,392,523.25,783.99].forEach(function(f,i){setTimeout(function(){pluck(f,0.11,2.4)},i*220)});}
+}
+/* ============ Rendering ============ */
+function areaById(id){for(var i=0;i<AREAS.length;i++)if(AREAS[i].id===id)return AREAS[i];return AREAS[0]}
+function stageIndex(){
+ if(!S.solved.jieqi)return 0;
+ if(!S.solved.wuxing)return 1;
+ if(!S.solved.liuli)return 2;
+ if(!S.solved.wufu)return 3;
+ if(!S.solved.dizhi||!S.flags.gotKey)return 4;
+ if(!S.solved.bagua)return 5;
+ if(!S.solved.ganzhi)return 6;
+ return 7;
+}
+function renderHUD(){
+ $("score").textContent=S.score;
+ $("hints").textContent=S.hints;
+ var st=stageIndex();
+ $("objective").innerHTML="Tonight's rule: <b>"+esc(OBJECTIVES[st][1])+"</b>";
+}
+function renderMap(){
+ var html="";
+ AREAS.forEach(function(a){
+  var un=!!S.unlocked[a.id];
+  var cls=(S.area===a.id?"here":"")+(un?"":" locked")+(S.doneArea[a.id]?" done":"");
+  html+='<button type="button" class="'+cls+'" data-area="'+a.id+'" aria-label="'+(un?a.name:"Locked area")+'">'+(un?esc(a.name):"? ? ?")+"</button>";
+ });
+ $("map").innerHTML=html;
+ Array.prototype.forEach.call($("map").querySelectorAll("button"),function(b){
+  b.addEventListener("click",function(){goArea(b.getAttribute("data-area"))});
+ });
+}
+function renderScene(){
+ var a=areaById(S.area);
+ $("scene").style.background=a.bg;
+ $("bigchar").textContent=a.ch;
+ $("glyphs").textContent=a.glyphs;
+ $("areaname").textContent=a.name;
+ $("areadesc").textContent=a.desc;
+ var html="";
+ OBJECTS[S.area].forEach(function(o){
+  html+='<button type="button" class="'+(o.key?"key":"")+'" data-obj="'+o.k+'">'+esc(o.label)+"</button>";
+ });
+ $("objects").innerHTML=html;
+ Array.prototype.forEach.call($("objects").querySelectorAll("button"),function(b){
+  b.addEventListener("click",function(){interact(b.getAttribute("data-obj"))});
+ });
+}
+function renderInv(){
+ var html='<span class="label">SATCHEL</span>';
+ if(!S.inv.length)html+='<span class="empty">Empty — every useful thing hides behind a rule.</span>';
+ S.inv.forEach(function(it){
+  html+='<button type="button" class="'+(S.selected===it?"sel":"")+'" data-item="'+esc(it)+'">'+esc(it)+"</button>";
+ });
+ if(S.selected)html+='<span class="selhint">Selected: '+esc(S.selected)+' — now click the object you want to use it on. Click it again to put it down.</span>';
+ $("inv").innerHTML=html;
+ Array.prototype.forEach.call($("inv").querySelectorAll("button"),function(b){
+  b.addEventListener("click",function(){
+   var it=b.getAttribute("data-item");
+   S.selected=(S.selected===it?null:it);sfx("click");renderInv();
+  });
+ });
+}
+function renderAll(){renderHUD();renderMap();renderScene();renderInv()}
+function say(html,cls){
+ $("log").innerHTML='<p class="'+(cls||"")+'">'+html+"</p>";
+}
+function goArea(id){
+ if(!S.started||S.finished)return;
+ if(!S.unlocked[id]){
+  say("That place is still locked; nothing can be seen in the fog. Until the rules reach that step, its door will not open.","bad");sfx("wrong");return;
+ }
+ S.area=id;closePuzzle();sfx("click");renderAll();
+ var a=areaById(id);
+ say("Feeling your way through the dark, you come to the <b>"+esc(a.name)+"</b>. "+esc(a.desc));
+}
+/* ============ Items and unlocking ============ */
+function gain(item,unlockId,msg){
+ if(S.inv.indexOf(item)<0)S.inv.push(item);
+ if(unlockId)S.unlocked[unlockId]=true;
+ say(msg+'<br><span class="gain">Item gained: '+esc(item)+(unlockId?" · New area unlocked":"")+"</span>");
+ sfx("unlock");renderAll();
+}
+function needItem(item,what){
+ if(S.selected===item)return true;
+ if(S.inv.indexOf(item)>=0)say(what+" — first select the "+esc(item)+" in your satchel, then click here again.");
+ else say(what+" — you are still missing the thing for this. The rules have not reached that step yet.","bad");
+ sfx("click");return false;
+}
+function useUp(item){S.selected=null;renderInv()}
+/* ============ Object interaction ============ */
+function interact(k){
+ if(!S.started||S.finished)return;
+ if(LORE[k]){say(LORE[k]);sfx("click");return;}
+ switch(k){
+  case "cabinet":
+   if(S.solved.jieqi)say("All eight drawers of the Solar-Term Cabinet stand open and empty. Carved in the bottom: “Spring gives birth, summer grows, autumn gathers, winter stores.”");
+   else openPuzzle("jieqi");
+   break;
+  case "lamp":
+   if(S.flags.lit)say("The oil lamp burns steady. The paper figures cast shadows on the wall far larger than themselves — and there seem to be… a few extra shadows.");
+   else if(needItem("Fire Striker","The lamp wick is bone dry; it needs a fire striker to light it")){
+    S.flags.lit=true;useUp("Fire Striker");
+    say("You blow on the fire striker, sparks leap, and the oil lamp catches. In the firelight every paper face in the room seems to come alive. Five coloured paper figures stand on the table, writing on their bases. Go and look at the <b>Five Coloured Paper Figures</b>.");
+    sfx("good");renderAll();
+   }
+   break;
+  case "figures":
+   if(S.solved.wuxing)say("The five coloured figures stand in their generating cycle, quiet, as if waiting for someone to dot in their eyes. You shiver and look away.");
+   else if(!S.flags.lit)say("Pitch dark. You can feel only the outline of a paper figure and a layer of cold. Light the <b>Oil Lamp</b> first.","bad");
+   else openPuzzle("wuxing");
+   break;
+  case "xi":
+   if(S.solved.liuli)say("The double-happiness character is whole, red enough to sting the eyes. Outside the window someone seems to be playing the suona horn — listen closely, and there is nothing.");
+   else if(needItem("Cinnabar Brush","Half of the double-happiness character on the wall is missing; it must be completed with a cinnabar brush")){
+    S.flags.xiDone=true;useUp("Cinnabar Brush");openPuzzle("liuli");
+    say("The cinnabar brush falls, the last stroke completes the character, and the marriage contract rustles open by itself — the rule of the Six Rites lies before you.");
+   }
+   break;
+  case "bride":
+   if(S.solved.wufu)say("The red cord is tied around the paper bride's wrist; her head droops as if asleep. The other end of the cord… tied around your wrist? You look down. No. A trick of the eyes.");
+   else if(needItem("Red Cord","The paper bride's fingers are tapping softly on the coffin lid; her wrist must be bound with a red cord to settle her")){
+    S.flags.brideTied=true;useUp("Red Cord");openPuzzle("wufu");
+    say("The red cord is tied and the tapping stops. On the rack, five mourning outfits stir without wind, every sleeve pointing at you — the rule of the Five Grades of Mourning is yours to answer.");
+   }
+   break;
+  case "cover":
+   if(S.solved.dizhi)say("The well cover has been shifted aside. The well mouth is black as an open mouth, cold air rising from it.");
+   else openPuzzle("dizhi");
+   break;
+  case "mouth":
+   if(S.flags.gotKey)say("Water drips at the bottom of the well, counting to seven, pausing, then starting again from one. You do not want to know what it is counting.");
+   else if(!S.solved.dizhi)say("The stone slab sits dead-heavy over the well. Solve the earthly-branch mechanism on the slab first.","bad");
+   else if(needItem("Well-Rope Hook","A bronze key lies sunk in the watery light at the bottom; it must be hooked up with a well-rope hook")){
+    S.flags.gotKey=true;useUp("Well-Rope Hook");
+    gain("Bronze Key","temple","The well-rope hook probes the darkness, catches on the third try, and the bronze key rises dripping with well water, cold enough to bite. Carved on its handle: “Earth God”. With a sound like a sigh, the door of the <b>Earth God Temple</b> opens.");
+   }
+   break;
+  case "statues":
+   if(S.solved.shenqi)say("The gods are back in their proper places, their faces a little clearer now. The Earth God is smiling. It makes your skin crawl.");
+   else openPuzzle("shenqi");
+   break;
+  case "compass":
+   if(S.solved.bagua)say("The compass needle points steadily north. The Bagua mirror rests against your chest, cool as well water.");
+   else if(!S.solved.shenqi)say("The compass needle spins madly. With the gods out of place, no direction will settle. First match the <b>Row of God Statues</b> to their offices.","bad");
+   else openPuzzle("bagua");
+   break;
+  case "seal":
+   if(S.solved.ganzhi)say("The seal is lifted and the hidden compartment is empty. On the last page, after your name, a new line of small writing has appeared: “Return.”");
+   else if(needItem("Peachwood Talisman","The cinnabar seal breathes cold yin air; it must be held down with a peachwood talisman while you lift it")){
+    S.flags.sealOpen=true;useUp("Peachwood Talisman");openPuzzle("ganzhi");
+    say("The peachwood talisman presses onto the seal; the cinnabar script hisses out green smoke, and the seal curls up by itself. The genealogy falls open at its last page — three questions on the sexagenary cycle surface.");
+   }
+   break;
+  case "lock":
+   if(S.flags.gateOpen)say("The bronze lock is open, yet the door still will not move — the Four Symbols on the arch pillars are waiting for their directions.");
+   else if(needItem("Back-Door Key","The bronze lock on the back door is rusted fast; it needs the back-door key")){
+    S.flags.gateOpen=true;useUp("Back-Door Key");openPuzzle("sixiang");
+    say("The key turns; the bronze lock clicks open. But the door does not move a hair, and reliefs of the Four Symbols surface on the arch pillars — the last rule of directions.");
+    sfx("unlock");
+   }
+   break;
+  case "threshold":
+   if(!S.solved.sixiang)say("The shadow on the threshold has one hand more than you, and that hand is beckoning. Set the Four Symbols in their directions first; the threshold comes after.","bad");
+   else if(needItem("Bagua Mirror","The shadow on the threshold fears the light; it must be shone upon with a Bagua mirror")){
+    winGame();
+   }
+   break;
+ }
+}
+/* ============ Puzzles ============ */
+function openPuzzle(id){
+ S.openPuzzle=id;
+ var p=PUZZLES[id],host=$("puzzleHost"),html="";
+ html+='<section class="puzzle" id="puzzleBox"><h2>'+esc(p.title)+'</h2><p class="prompt">'+p.prompt+' <span class="warn">Judged as a whole set: a wrong submission costs −40, with no hint as to where it went wrong.</span></p>';
+ if(p.type==="order"){
+  html+='<div class="seq" id="seq"><span class="none">Click the labels below in order to line them up…</span></div><div class="chips" id="chips">';
+  p.items.forEach(function(it){html+='<button type="button" data-id="'+it[0]+'">'+esc(it[1])+"</button>"});
+  html+="</div>";
+ }else if(p.type==="match"){
+  html+='<div class="rows" id="rows">';
+  p.pairs.forEach(function(pr,i){
+   html+='<button type="button" class="row" data-row="'+i+'"><span>'+esc(pr[0])+'</span><span class="val none">— select this row, then click a tablet below —</span></button>';
+  });
+  html+='</div><div class="chips" id="chips">';
+  p.options.forEach(function(op){html+='<button type="button" data-op="'+esc(op)+'">'+esc(op)+"</button>"});
+  html+="</div>";
+ }else if(p.type==="quiz"){
+  p.questions.forEach(function(q,qi){
+   html+='<div class="q"><p>'+(qi+1)+"、"+esc(q.q)+'</p><div class="opts">';
+   q.opts.forEach(function(op){html+='<button type="button" data-q="'+qi+'" data-op="'+esc(op)+'">'+esc(op)+"</button>"});
+   html+="</div></div>";
+  });
+ }
+ html+='<div class="pactions"><button type="button" class="submit" id="submitBtn" disabled>Follow This Rite</button>'
+      +'<button type="button" class="ghost" id="resetBtn">Rearrange</button>'
+      +'<button type="button" class="ghost" id="closeBtn">Step Back</button></div></section>';
+ host.innerHTML=html;
+ sfx("click");
+ var picked=[],assign={},answers={},activeRow=0;
+ function refresh(){
+  var btn=$("submitBtn");if(!btn)return;
+  if(p.type==="order"){
+   var seq=$("seq");
+   if(!picked.length)seq.innerHTML='<span class="none">Click the labels below in order to line them up…</span>';
+   else{
+    var label={};p.items.forEach(function(it){label[it[0]]=it[1]});
+    seq.innerHTML=picked.map(function(id,i){
+     return (i?'<span class="arrow">→</span>':"")+'<span class="slot">'+esc(label[id])+"</span>";
+    }).join("");
+   }
+   Array.prototype.forEach.call($("chips").querySelectorAll("button"),function(b){
+    b.classList.toggle("picked",picked.indexOf(b.getAttribute("data-id"))>=0);
+   });
+   btn.disabled=picked.length!==p.items.length;
+  }else if(p.type==="match"){
+   Array.prototype.forEach.call($("rows").querySelectorAll("button.row"),function(r,i){
+    r.classList.toggle("active",i===activeRow);
+    var v=r.querySelector(".val");
+    if(assign[i]){v.textContent=assign[i];v.classList.remove("none");}
+    else{v.textContent="— select this row, then click a tablet below —";v.classList.add("none");}
+   });
+   btn.disabled=Object.keys(assign).length!==p.pairs.length;
+  }else{
+   btn.disabled=Object.keys(answers).length!==p.questions.length;
+  }
+ }
+ if(p.type==="order"){
+  Array.prototype.forEach.call($("chips").querySelectorAll("button"),function(b){
+   b.addEventListener("click",function(){picked.push(b.getAttribute("data-id"));sfx("click");refresh()});
+  });
+ }else if(p.type==="match"){
+  Array.prototype.forEach.call($("rows").querySelectorAll("button.row"),function(r,i){
+   r.addEventListener("click",function(){activeRow=i;sfx("click");refresh()});
+  });
+  Array.prototype.forEach.call($("chips").querySelectorAll("button"),function(b){
+   b.addEventListener("click",function(){
+    var op=b.getAttribute("data-op");
+    Object.keys(assign).forEach(function(k){if(assign[k]===op)delete assign[k]});
+    assign[activeRow]=op;sfx("click");
+    for(var i=0;i<p.pairs.length;i++)if(!assign[i]){activeRow=i;break}
+    refresh();
+   });
+  });
+ }else{
+  Array.prototype.forEach.call(host.querySelectorAll(".q .opts button"),function(b){
+   b.addEventListener("click",function(){
+    var qi=b.getAttribute("data-q");answers[qi]=b.getAttribute("data-op");sfx("click");
+    Array.prototype.forEach.call(host.querySelectorAll('.q .opts button[data-q="'+qi+'"]'),function(x){
+     x.classList.toggle("sel",x===b);
+    });
+    refresh();
+   });
+  });
+ }
+ $("resetBtn").addEventListener("click",function(){
+  picked=[];assign={};answers={};activeRow=0;
+  Array.prototype.forEach.call(host.querySelectorAll(".q .opts button"),function(x){x.classList.remove("sel")});
+  sfx("click");refresh();
+ });
+ $("closeBtn").addEventListener("click",function(){closePuzzle();sfx("click")});
+ $("submitBtn").addEventListener("click",function(){
+  var ok=false;
+  if(p.type==="order")ok=picked.join(",")===p.answer.join(",");
+  else if(p.type==="match")ok=p.pairs.every(function(pr,i){return assign[i]===pr[1]});
+  else ok=p.questions.every(function(q,i){return answers[i]===q.a});
+  if(ok){closePuzzle();solvePuzzle(id);}
+  else{
+   S.wrongs++;S.score=Math.max(0,S.score-40);
+   var box=$("puzzleBox");box.classList.remove("shake");void box.offsetWidth;box.classList.add("shake");
+   say("The mechanism does not move. Deep in the house comes a soft rustle of paper — <b>the set as a whole is wrong</b>, but no one will tell you where. Score −40.","bad");
+   sfx("wrong");renderHUD();
+   if(p.type==="order"){picked=[];refresh();}
+  }
+ });
+ refresh();
+ var box=$("puzzleBox");
+ if(box&&box.scrollIntoView)box.scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+function closePuzzle(){S.openPuzzle=null;$("puzzleHost").innerHTML=""}
+function solvePuzzle(id){
+ S.solved[id]=true;sfx("good");
+ var areaOf={jieqi:"hall",wuxing:"paper",liuli:"wedding",wufu:"mourning",dizhi:"well",shenqi:"temple",bagua:"temple",ganzhi:"genealogy",sixiang:"gate"};
+ if(id!=="shenqi")S.doneArea[areaOf[id]]=true;
+ switch(id){
+  case "jieqi":
+   gain("Fire Striker","paper","The eight drawers spring open one by one. In the last lies a fire striker, still smelling of grandfather's pipe tobacco. A side door creaks — the <b>Paper-Effigy Shop</b> is open.");
+   break;
+  case "wuxing":
+   gain("Cinnabar Brush","wedding","The five figures stand in their cycle, and from the green figure's sleeve slides a cinnabar brush, its tip glowing red. At the end of the corridor, red light flickers — the <b>Bridal Chamber</b> is open.");
+   break;
+  case "liuli":
+   gain("Red Cord","mourning","The Six Rites stand in order; the marriage contract closes, and from between its pages slides a red cord tied in a lover's knot. Next door, mourning banners rustle — the <b>Mourning Hall</b> is open.");
+   break;
+  case "wufu":
+   gain("Well-Rope Hook","well","The Five Grades stand in order, and the everlasting lamp flame steadies. From under the offering table rolls a well-rope hook, waterweed still clinging to its tip — the <b>Well Courtyard</b> is open.");
+   break;
+  case "dizhi":
+   say("The four zodiac tiles fit without a seam. The bluestone slab rumbles halfway aside, baring the black mouth of the well. Deep in the watery light lies a <b>Bronze Key</b> — hook it up with the Well-Rope Hook. Select the Well-Rope Hook in your satchel first, then click the <b>Well Mouth</b>.");
+   renderAll();break;
+  case "shenqi":
+   gain("Peachwood Talisman",null,"Each god returns to his place. The Earth God's staff clicks and turns, and on the altar appears a peachwood talisman, its script in grandfather's hand. The compass needle, too, has slowed — go and look at the <b>Compass</b>.");
+   break;
+  case "bagua":
+   gain("Bagua Mirror","genealogy","The four trigrams settle the dial, and from the centre of the compass rises a Bagua mirror. Its face reflects not your face but a sky full of stars. Above, pages turn by themselves — the <b>Genealogy Loft</b> is open.");
+   break;
+  case "ganzhi":
+   gain("Back-Door Key","gate","All three answers correct. The hidden compartment springs open: a back-door key lies inside, the character for “return” carved on its handle. Deep in the fog, the outline of the <b>Memorial Arch Back Door</b> surfaces.");
+   break;
+  case "sixiang":
+   say("The Four Symbols take their places and the shadow on the threshold shrinks back. One last step remains: <b>shine the Bagua Mirror on the threshold</b>. Select the Bagua Mirror in your satchel first, then click the <b>Threshold</b>.");
+   renderAll();break;
+ }
+}
+/* ============ Hints / timer / win ============ */
+$("hintBtn").addEventListener("click",function(){
+ if(!S.started||S.finished)return;
+ if(S.hints<=0){say("The oracle is spent; nothing more can be asked tonight. The rest of the road depends on the folklore you carry.","bad");sfx("wrong");return;}
+ S.hints--;S.hintsUsed++;S.score=Math.max(0,S.score-150);
+ say('<span class="who">The oracle says:</span> '+esc(HINTS[stageIndex()])+' (Hint −150 points: a direction only, never the answer.)');
+ sfx("click");renderHUD();
+});
+$("musicBtn").addEventListener("click",function(){
+ musicOn=!musicOn;
+ this.textContent="Music: "+(musicOn?"On":"Off");
+ if(musicOn)initAudio();
+});
+var SHICHEN=["Hai Hour 亥时","Zi Hour 子时","Chou Hour 丑时","Yin Hour 寅时"];
+setInterval(function(){
+ if(!S.started||S.finished)return;
+ var sec=Math.floor((Date.now()-S.startAt)/1000);
+ var mins=Math.floor(sec/60);
+ while(S.minutesCharged<mins){
+  S.minutesCharged++;S.score=Math.max(0,S.score-5);renderHUD();
+  say("The night-watch drum sounds once; the night deepens another shade. (Time passing −5 points)","bad");
+ }
+ var mm=String(mins).padStart(2,"0"),ss=String(sec%60).padStart(2,"0");
+ var idx=Math.min(3,Math.floor(sec/300));
+ $("clock").textContent=SHICHEN[idx]+" · "+mm+":"+ss;
+},500);
+function fmtTime(ms){
+ var sec=Math.floor(ms/1000);
+ return Math.floor(sec/60)+" min "+String(sec%60).padStart(2,"0")+" sec";
+}
+function winGame(){
+ S.finished=true;S.doneArea.gate=true;closePuzzle();renderAll();sfx("win");
+ var used=Date.now()-S.startAt;
+ $("endScore").textContent=S.score;
+ $("endTime").textContent=fmtTime(used);
+ $("endWrong").textContent=S.wrongs;
+ $("endHint").textContent=S.hintsUsed+" / 3";
+ var g,gt;
+ if(S.score>=880){g="Grade A · Shrine Keeper";gt="The rules are in your bones; even the paper figures bow their heads to you. Grandfather's burden as keeper of the shrine has found its heir.";}
+ else if(S.score>=700){g="Grade B · Keeper of the Rites";gt="Solid folklore, and steady even when you stumble. The old rules, by and large, you remember.";}
+ else if(S.score>=480){g="Grade C · Night Walker";gt="You stumbled, but you walked out. Some of these rules you learned tonight — so the night was not wasted.";}
+ else{g="Grade D · Lucky Guest";gt="You got out on sheer luck. Go home and brush up on the solar terms, the Five Elements, the Six Rites and the Five Grades — next time the paper figures will not be so polite.";}
+ $("grade").textContent=g;$("gradeText").textContent=gt;
+ setTimeout(function(){$("ending").classList.remove("hidden")},900);
+ say("The Bagua mirror catches the threshold; the shadow shrieks once and scatters into paper ash. The back door beyond the arch swings slowly open — <b>day has broken.</b>");
+}
+$("startBtn").addEventListener("click",function(){
+ initAudio();
+ S.started=true;S.startAt=Date.now();
+ $("intro").classList.add("hidden");
+ $("game").removeAttribute("aria-hidden");
+ renderAll();
+ say("The door closes behind you; the paper face on its red cord sways gently. On the offering table, the wind lifts one corner of grandfather's note: <b>“Walk all eight places by the old rules.”</b> Look first at the <b>Solar-Term Cabinet</b> in the hall — the couplet by the door may hold a fragment of a clue.");
+ sfx("unlock");
+});
+$("againBtn").addEventListener("click",function(){location.reload()});
+renderAll();
+</script>
+</body>
+</html>
